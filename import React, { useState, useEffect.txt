@@ -1,0 +1,348 @@
+import React, { useState, useEffect } from 'react';
+import { 
+  Coffee, Sun, CloudRain, Cloud, Snowflake, 
+  Smile, Frown, Zap, BookOpen, Briefcase, 
+  Dumbbell, MessageCircle, RefreshCw, ArrowRight 
+} from 'lucide-react';
+
+const CoffeeRecommender = () => {
+  const [step, setStep] = useState('input'); // input, loading, result
+  const [selections, setSelections] = useState({
+    mood: null,
+    weather: null,
+    task: null
+  });
+  const [recommendation, setRecommendation] = useState(null);
+
+  // --- Data & Logic ---
+
+  const options = {
+    mood: [
+      { id: 'happy', label: '행복함/신남', icon: <Smile className="w-6 h-6" />, color: 'bg-yellow-100 border-yellow-300 text-yellow-800' },
+      { id: 'tired', label: '피곤함/지침', icon: <Zap className="w-6 h-6" />, color: 'bg-gray-200 border-gray-400 text-gray-700' },
+      { id: 'stressed', label: '스트레스/우울', icon: <Frown className="w-6 h-6" />, color: 'bg-purple-100 border-purple-300 text-purple-800' },
+      { id: 'calm', label: '평온함/휴식', icon: <Coffee className="w-6 h-6" />, color: 'bg-green-100 border-green-300 text-green-800' },
+    ],
+    weather: [
+      { id: 'sunny', label: '맑음', icon: <Sun className="w-6 h-6" />, color: 'bg-orange-100 border-orange-300 text-orange-800' },
+      { id: 'rainy', label: '비', icon: <CloudRain className="w-6 h-6" />, color: 'bg-blue-100 border-blue-300 text-blue-800' },
+      { id: 'cloudy', label: '흐림', icon: <Cloud className="w-6 h-6" />, color: 'bg-gray-100 border-gray-300 text-gray-600' },
+      { id: 'snowy', label: '눈', icon: <Snowflake className="w-6 h-6" />, color: 'bg-cyan-100 border-cyan-300 text-cyan-800' },
+    ],
+    task: [
+      { id: 'work', label: '집중 업무/공부', icon: <Briefcase className="w-6 h-6" />, color: 'bg-red-50 border-red-200 text-red-800' },
+      { id: 'read', label: '독서/사색', icon: <BookOpen className="w-6 h-6" />, color: 'bg-amber-100 border-amber-300 text-amber-800' },
+      { id: 'exercise', label: '운동/활동', icon: <Dumbbell className="w-6 h-6" />, color: 'bg-emerald-100 border-emerald-300 text-emerald-800' },
+      { id: 'chat', label: '수다/모임', icon: <MessageCircle className="w-6 h-6" />, color: 'bg-pink-100 border-pink-300 text-pink-800' },
+    ]
+  };
+
+  const coffeeDatabase = [
+    {
+      id: 'ethiopia',
+      origin: '에티오피아 예가체프',
+      notes: '자스민 꽃향기, 밝은 레몬 산미, 홍차 같은 여운',
+      menu: '따뜻한 핸드드립',
+      desc: '기분을 상쾌하게 만들어주는 화사한 산미가 특징입니다.',
+      tags: ['sunny', 'happy', 'read', 'chat', 'calm']
+    },
+    {
+      id: 'kenya',
+      origin: '케냐 AA',
+      notes: '묵직한 바디감, 자몽, 와인 같은 풍미',
+      menu: '아이스 드립 커피',
+      desc: '강렬한 캐릭터로 정신을 번쩍 들게 하거나 더위를 식히기에 좋습니다.',
+      tags: ['sunny', 'exercise', 'work', 'happy']
+    },
+    {
+      id: 'guatemala',
+      origin: '과테말라 안티구아',
+      notes: '스모키, 다크 초콜릿, 묵직함',
+      menu: '따뜻한 아메리카노',
+      desc: '비 오는 날이나 우울할 때 마음을 차분하게 감싸주는 스모키한 커피입니다.',
+      tags: ['rainy', 'cloudy', 'stressed', 'work', 'read']
+    },
+    {
+      id: 'brazil',
+      origin: '브라질 세라도',
+      notes: '고소한 견과류, 부드러운 단맛, 낮은 산미',
+      menu: '카페 라떼',
+      desc: '호불호 없이 편안하고 고소한 맛으로, 우유와 가장 잘 어울립니다.',
+      tags: ['cloudy', 'tired', 'stressed', 'calm', 'chat']
+    },
+    {
+      id: 'indonesia',
+      origin: '인도네시아 만델링',
+      notes: '흙내음, 묵직한 바디, 허브 향',
+      menu: '에스프레소 도피오',
+      desc: '피곤함을 날려버릴 강렬하고 묵직한 남자의 커피.',
+      tags: ['rainy', 'snowy', 'tired', 'work']
+    },
+    {
+      id: 'colombia',
+      origin: '콜롬비아 수프리모',
+      notes: '마일드함, 카라멜의 단맛, 균형 잡힌 밸런스',
+      menu: '콜드브루',
+      desc: '언제 어디서나 잘 어울리는 가장 밸런스가 좋은 커피입니다.',
+      tags: ['sunny', 'work', 'exercise', 'calm']
+    },
+    {
+      id: 'einspanner',
+      origin: '블렌딩 원두 (다크 로스트)',
+      notes: '달콤한 크림, 씁쓸한 커피의 조화',
+      menu: '아인슈페너 (비엔나 커피)',
+      desc: '당 충전이 필요하거나 스트레스를 받을 때 최고의 처방전입니다.',
+      tags: ['stressed', 'tired', 'snowy', 'rainy']
+    }
+  ];
+
+  const handleSelect = (category, value) => {
+    setSelections(prev => ({ ...prev, [category]: value }));
+  };
+
+  const getRecommendation = () => {
+    setStep('loading');
+    
+    setTimeout(() => {
+      // Simple Scoring System
+      const scores = coffeeDatabase.map(coffee => {
+        let score = 0;
+        const { mood, weather, task } = selections;
+        
+        // Mood Matching
+        if (mood === 'tired' && (coffee.id === 'indonesia' || coffee.id === 'brazil' || coffee.id === 'einspanner')) score += 3;
+        if (mood === 'stressed' && (coffee.id === 'einspanner' || coffee.id === 'brazil')) score += 4;
+        if (mood === 'happy' && (coffee.id === 'ethiopia' || coffee.id === 'kenya')) score += 3;
+        if (mood === 'calm' && (coffee.id === 'guatemala' || coffee.id === 'colombia')) score += 3;
+
+        // Weather Matching
+        if (weather === 'rainy' && (coffee.id === 'guatemala' || coffee.id === 'einspanner')) score += 3;
+        if (weather === 'sunny' && (coffee.id === 'ethiopia' || coffee.id === 'kenya' || coffee.id === 'colombia')) score += 3;
+        if (weather === 'snowy' && (coffee.id === 'indonesia' || coffee.id === 'einspanner')) score += 3;
+        
+        // Task Matching
+        if (task === 'work' && (coffee.id === 'indonesia' || coffee.id === 'colombia' || coffee.id === 'guatemala')) score += 3;
+        if (task === 'read' && (coffee.id === 'ethiopia' || coffee.id === 'guatemala')) score += 3;
+        if (task === 'exercise' && (coffee.id === 'kenya' || coffee.id === 'colombia')) score += 3; // Refreshing
+        if (task === 'chat' && (coffee.id === 'brazil' || coffee.id === 'ethiopia')) score += 3;
+
+        // Tag Fallback
+        if (coffee.tags.includes(mood)) score += 1;
+        if (coffee.tags.includes(weather)) score += 1;
+        if (coffee.tags.includes(task)) score += 1;
+
+        return { ...coffee, score };
+      });
+
+      // Sort by score desc, then random shuffle for ties to give variety
+      scores.sort((a, b) => b.score - a.score);
+      
+      // Pick top 1
+      setRecommendation(scores[0]);
+      setStep('result');
+    }, 1500);
+  };
+
+  const reset = () => {
+    setSelections({ mood: null, weather: null, task: null });
+    setRecommendation(null);
+    setStep('input');
+  };
+
+  // --- Components ---
+
+  const SelectionCard = ({ title, options, category, currentSelection }) => (
+    <div className="mb-8 animate-fade-in-up">
+      <h3 className="text-lg font-semibold text-stone-700 mb-3 flex items-center">
+        {category === 'mood' && <Smile className="mr-2 w-5 h-5" />}
+        {category === 'weather' && <Cloud className="mr-2 w-5 h-5" />}
+        {category === 'task' && <Briefcase className="mr-2 w-5 h-5" />}
+        {title}
+      </h3>
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        {options.map((opt) => (
+          <button
+            key={opt.id}
+            onClick={() => handleSelect(category, opt.id)}
+            className={`
+              flex flex-col items-center justify-center p-4 rounded-xl transition-all duration-200 border-2
+              ${currentSelection === opt.id 
+                ? `${opt.color} shadow-md scale-105 ring-2 ring-stone-400 ring-offset-1` 
+                : 'bg-white border-stone-100 text-stone-500 hover:bg-stone-50 hover:border-stone-200'}
+            `}
+          >
+            <div className="mb-2">{opt.icon}</div>
+            <span className="text-sm font-medium">{opt.label}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-[#FDFBF7] font-sans text-stone-800 flex flex-col items-center justify-center p-4 selection:bg-amber-200">
+      
+      {/* Header */}
+      <header className="w-full max-w-2xl mb-8 flex flex-col items-center text-center">
+        <div className="w-16 h-16 bg-stone-800 rounded-full flex items-center justify-center text-amber-50 mb-4 shadow-lg">
+          <Coffee size={32} />
+        </div>
+        <h1 className="text-3xl md:text-4xl font-bold text-stone-800 mb-2 tracking-tight">
+          Today's Coffee
+        </h1>
+        <p className="text-stone-500 max-w-sm">
+          오늘의 기분, 날씨, 할 일을 알려주시면<br/>가장 완벽한 커피 한 잔을 내려드릴게요.
+        </p>
+      </header>
+
+      {/* Content Container */}
+      <main className="w-full max-w-2xl bg-white rounded-3xl shadow-xl border border-stone-100 p-6 md:p-10 relative overflow-hidden min-h-[500px]">
+        
+        {/* Step 1: Input */}
+        {step === 'input' && (
+          <div className="animate-fade-in">
+            <SelectionCard 
+              title="지금 기분은 어떠신가요?" 
+              options={options.mood} 
+              category="mood" 
+              currentSelection={selections.mood} 
+            />
+            <SelectionCard 
+              title="오늘 날씨는 어떤가요?" 
+              options={options.weather} 
+              category="weather" 
+              currentSelection={selections.weather} 
+            />
+            <SelectionCard 
+              title="어떤 일을 하실 계획인가요?" 
+              options={options.task} 
+              category="task" 
+              currentSelection={selections.task} 
+            />
+
+            <div className="mt-8 flex justify-center">
+              <button 
+                onClick={getRecommendation}
+                disabled={!selections.mood || !selections.weather || !selections.task}
+                className={`
+                  flex items-center space-x-2 px-8 py-4 rounded-full text-lg font-bold transition-all duration-300 shadow-lg
+                  ${(!selections.mood || !selections.weather || !selections.task)
+                    ? 'bg-stone-200 text-stone-400 cursor-not-allowed'
+                    : 'bg-stone-800 text-amber-50 hover:bg-stone-700 hover:shadow-xl hover:-translate-y-1'}
+                `}
+              >
+                <span>커피 추출하기</span>
+                <ArrowRight size={20} />
+              </button>
+            </div>
+            
+            {!selections.mood || !selections.weather || !selections.task ? (
+              <p className="text-center text-xs text-stone-400 mt-4">모든 항목을 선택해주세요.</p>
+            ) : null}
+          </div>
+        )}
+
+        {/* Step 2: Loading */}
+        {step === 'loading' && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center bg-white z-10">
+            <div className="relative w-24 h-24 mb-6">
+              <div className="absolute inset-0 border-4 border-stone-100 rounded-full"></div>
+              <div className="absolute inset-0 border-4 border-amber-600 rounded-full border-t-transparent animate-spin"></div>
+              <Coffee className="absolute inset-0 m-auto text-stone-300 animate-pulse" size={32} />
+            </div>
+            <h3 className="text-xl font-bold text-stone-700 animate-pulse">취향을 분석하고 있습니다...</h3>
+            <p className="text-stone-400 mt-2 text-sm">최적의 원두를 고르는 중</p>
+          </div>
+        )}
+
+        {/* Step 3: Result */}
+        {step === 'result' && recommendation && (
+          <div className="animate-fade-in flex flex-col h-full justify-between">
+            <div className="text-center">
+              <span className="inline-block py-1 px-3 rounded-full bg-amber-100 text-amber-800 text-xs font-bold tracking-wide uppercase mb-4">
+                Recommended For You
+              </span>
+              <h2 className="text-3xl md:text-4xl font-bold text-stone-900 mb-2 break-keep">
+                {recommendation.origin}
+              </h2>
+              <p className="text-stone-500 italic mb-8">
+                "{recommendation.desc}"
+              </p>
+
+              <div className="bg-stone-50 rounded-2xl p-6 border border-stone-100 mb-8 text-left">
+                <div className="flex items-start mb-4">
+                  <div className="bg-white p-2 rounded-lg shadow-sm mr-4 text-amber-600">
+                    <Coffee size={24} />
+                  </div>
+                  <div>
+                    <h4 className="text-xs font-bold text-stone-400 uppercase tracking-wider mb-1">추천 메뉴</h4>
+                    <p className="text-lg font-semibold text-stone-800">{recommendation.menu}</p>
+                  </div>
+                </div>
+                
+                <div className="w-full h-px bg-stone-200 my-4"></div>
+
+                <div className="flex items-start">
+                  <div className="bg-white p-2 rounded-lg shadow-sm mr-4 text-amber-600">
+                    <BookOpen size={24} />
+                  </div>
+                  <div>
+                    <h4 className="text-xs font-bold text-stone-400 uppercase tracking-wider mb-1">커핑 노트 (Flavor)</h4>
+                    <div className="flex flex-wrap gap-2">
+                      {recommendation.notes.split(', ').map((note, idx) => (
+                        <span key={idx} className="bg-white border border-stone-200 px-2 py-1 rounded text-sm text-stone-600">
+                          {note}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Context Explanation */}
+              <div className="text-sm text-stone-500 bg-amber-50/50 p-4 rounded-xl mb-6">
+                오늘 
+                <span className="font-bold text-stone-700 mx-1">{options.weather.find(w => w.id === selections.weather)?.label}</span> 
+                날씨에, 
+                <span className="font-bold text-stone-700 mx-1">{options.mood.find(m => m.id === selections.mood)?.label}</span> 
+                기분으로, 
+                <span className="font-bold text-stone-700 mx-1">{options.task.find(t => t.id === selections.task)?.label}</span>
+                (을)를 하시는 당신에게 딱 어울리는 한 잔입니다.
+              </div>
+            </div>
+
+            <div className="flex justify-center mt-auto">
+              <button 
+                onClick={reset}
+                className="flex items-center space-x-2 text-stone-400 hover:text-stone-600 transition-colors px-6 py-3"
+              >
+                <RefreshCw size={18} />
+                <span>다시 추천받기</span>
+              </button>
+            </div>
+          </div>
+        )}
+      </main>
+
+      <footer className="mt-8 text-stone-400 text-xs">
+        © 2024 My Private Barista. All rights reserved.
+      </footer>
+
+      {/* Simple inline styles for custom animations that tailwind doesn't have by default */}
+      <style>{`
+        @keyframes fade-in {
+          from { opacity: 0; transform: translateY(10px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+          animation: fade-in 0.5s ease-out forwards;
+        }
+        .animate-fade-in-up {
+          animation: fade-in 0.5s ease-out forwards;
+        }
+      `}</style>
+    </div>
+  );
+};
+
+export default CoffeeRecommender;
